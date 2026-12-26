@@ -310,7 +310,7 @@ ol.num b{color:var(--ink)}
 <header>
   <div class="wrap">
     <a class="logo" href="#top">black&amp;honey<small>Капсула №1</small></a>
-    <a class="btn pay-on" href="https://kapsula.blackandhoney.ru/buy">Купить капсулу</a>
+    <a class="btn pay-on" href="https://kapsula.blackandhoney.ru/buy?src=landing">Купить капсулу</a>
     <a class="btn pay-off-only" href="https://t.me/Interior_Finds_bot?start=landing">Получить пробный доступ</a>
   </div>
 </header>
@@ -329,7 +329,7 @@ ol.num b{color:var(--ink)}
       </ul>
       <p class="lead hero-after">Не надо сидеть в Pinterest и гадать, подойдёт ли диван к полу. Открыли список — и покупаете.</p>
       <div class="cta">
-        <a class="btn pay-on" href="https://kapsula.blackandhoney.ru/buy">Купить капсулу</a>
+        <a class="btn pay-on" href="https://kapsula.blackandhoney.ru/buy?src=landing">Купить капсулу</a>
         <a class="btn ghost" href="https://t.me/Interior_Finds_bot?start=landing">Получить пробный доступ</a>
         <p class="note">Пробный доступ бесплатный. Бот в Telegram пришлёт ссылку. Там открыты все комнаты, и в каждой 4–5&nbsp;вещей можно сразу посмотреть в магазине.</p>
       </div>
@@ -572,7 +572,7 @@ ol.num b{color:var(--ink)}
           <li>Пропадёт вещь из магазина — подберём замену</li>
           <li>Оплата картой российского банка, через СБП или T-Pay</li>
         </ul>
-        <a class="btn honey pay-on deal-buy" href="https://kapsula.blackandhoney.ru/buy">Купить капсулу — 3&nbsp;990&nbsp;₽</a>
+        <a class="btn honey pay-on deal-buy" href="https://kapsula.blackandhoney.ru/buy?src=landing">Купить капсулу — 3&nbsp;990&nbsp;₽</a>
         <p class="pay-on deal-note">После оплаты нажмите «Забрать капсулу в Telegram». Бот пришлёт вашу личную ссылку.</p>
       </div>
       <div class="how-get">
@@ -668,6 +668,50 @@ ol.num b{color:var(--ink)}
     v.addEventListener('timeupdate', function(){ if (k === cur && v.duration && v.currentTime > v.duration - 1) go(); });
     v.addEventListener('ended', function(){ if (k === cur) go(); });
   });
+})();
+</script>
+<script>
+/* Один визит на вкладку до 30 минут бездействия. Переходы не ждут ответа сервера. */
+(function(){
+  if (location.origin !== 'https://guides.blackandhoney.ru' || !window.fetch || !window.crypto) return;
+  var key = 'kap_visit', id, last = 0, sent = {};
+  try {
+    var stored = JSON.parse(sessionStorage.getItem(key));
+    if (stored && /^[0-9a-f]{32}$/.test(stored.id)) { id = stored.id; last = Number(stored.last) || 0; }
+  } catch (_) {}
+  function send(kind) {
+    if (sent[kind]) return;
+    sent[kind] = true;
+    fetch('https://kapsula.blackandhoney.ru/api/landing', {
+      method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'origin',
+      body: kind + ':' + id
+    }).catch(function(){ delete sent[kind]; });
+  }
+  function count(kind) {
+    var now = Date.now();
+    if (!id || now - last >= 1800000 || now < last) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(n){
+        return ('0' + n.toString(16)).slice(-2);
+      }).join('');
+      sent = {};
+    }
+    last = now;
+    try { sessionStorage.setItem(key, JSON.stringify({id:id,last:last})); } catch (_) {}
+    send('view');
+    if (kind) send(kind);
+  }
+  function visible(){ if (document.visibilityState === 'visible') count(); }
+  visible();
+  document.addEventListener('visibilitychange', visible);
+  window.addEventListener('pageshow', visible);
+  function track(e) {
+    var a = e.target.closest('a');
+    if (!a) return;
+    if (a.href === 'https://kapsula.blackandhoney.ru/buy?src=landing') count('buy');
+    if (a.href === 'https://t.me/Interior_Finds_bot?start=landing') count('trial');
+  }
+  document.addEventListener('click', track, true);
+  document.addEventListener('auxclick', function(e){ if (e.button === 1) track(e); }, true);
 })();
 </script>
 </body>
